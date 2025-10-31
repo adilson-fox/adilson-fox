@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro de Ordem de Serviço</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --azul-escuro:#003562;
+      --azul-claro:#b0cbe9;
+      --cinza-card:#e0e0e0;
+      --borda:#888;
+      --borda-input:#ccc;
+      --shadow-strong:0 4px 10px rgba(0,0,0,0.2);
+      --shadow-soft:0 2px 5px rgba(0,0,0,0.2);
+      --radius:12px;
+      --bg:#f7f9fb;
+      --header-height:0px;
+      --nav-height:0px;
+      --success:#28a745;
+      --error:#dc3545;
+      --warning:#ffc107;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      font-family:'Roboto',sans-serif;
+      margin:0; background:var(--bg);
+      display:grid; grid-template-rows:auto auto 1fr; min-height:100vh;
+    }
+
+    /* Cabeçalho (fixo) */
+    header{
+      background:var(--azul-escuro); color:#fff; text-align:center; padding:20px;
+      box-shadow:0 4px 8px rgba(0,0,0,0.2); position:sticky; top:0; z-index:1000;
+    }
+    .titulo{font-size:2.4em;font-weight:bold;margin:0}
+    .subtitulo{font-size:1.4em;font-weight:bold;margin:0}
+
+    /* Navegação (fixa) */
+    nav{
+      background:var(--azul-claro); padding:15px 10px;
+      display:flex; justify-content:center; gap:15px;
+      box-shadow:var(--shadow-strong);
+      position:sticky; top:var(--header-height,0px); z-index:950;
+      margin-bottom:16px;
+    }
+    .nav-button{
+      background:var(--azul-claro); color:#000; font-weight:bold;
+      border:1px solid var(--borda); padding:10px 20px; border-radius:var(--radius);
+      box-shadow:2px 2px 5px rgba(0,0,0,0.2);
+      cursor:pointer; font-size:16px; transition:transform .2s;
+    }
+    .nav-button:hover{ transform:scale(1.05) }
+
+    /* Card do formulário (título fixo + corpo rolável) */
+    .formulario{
+      background:var(--cinza-card); width:92%; max-width:1100px;
+      margin:0 auto; padding:30px; border-radius:10px; box-shadow:var(--shadow-strong);
+      display:flex; flex-direction:column; min-height:0;
+      height: calc(100vh - var(--header-height) - var(--nav-height) - 32px);
+      overflow:hidden;
+    }
+    .form-title{
+      color:var(--azul-escuro); font-weight:bold; font-size:1.6em;
+      margin:0 0 14px 0; flex:0 0 auto;
+      background:var(--cinza-card); padding:6px 8px; border-bottom:1px solid #d8d8d8;
+    }
+    .form-body{
+      flex:1 1 auto; min-height:0; overflow-y:auto;
+      padding-inline-end:14px;
+      scrollbar-gutter:stable;
+    }
+
+    /* Campos */
+    label{display:block; font-weight:bold; color:#000; margin-bottom:6px}
+    input[type="text"], input[type="number"], input[type="date"], input[type="tel"],
+    input[type="email"], select, textarea{
+      width:100%; background:#fff; padding:10px; border:1px solid var(--borda-input);
+      border-radius:6px; font-size:1em; box-shadow:var(--shadow-soft)
+    }
+    textarea{min-height:86px; resize:vertical}
+    .radio-group{display:flex; gap:24px; align-items:center; margin-top:6px}
+    .muted{color:#444; font-weight:500}
+    .auto-generated{background-color:#f8f9fa; color:#666;}
+
+    /* GRID 12 colunas */
+    .grid12{display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:18px}
+    .c1{grid-column:span 1}.c2{grid-column:span 2}.c3{grid-column:span 3}
+    .c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}
+    .c7{grid-column:span 7}.c8{grid-column:span 8}.c9{grid-column:span 9}
+    .c10{grid-column:span 10}.c11{grid-column:span 11}.c12{grid-column:span 12}
+
+    /* Accordion */
+    details{background:#f1f1f1; border:1px solid #d8d8d8; border-radius:8px; padding:12px 14px}
+    details>summary{cursor:pointer; list-style:none; font-weight:600; color:#222}
+    details>summary::-webkit-details-marker{display:none}
+
+    /* Botões */
+    .form-buttons{display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; margin-top:24px}
+    .command-button{
+      background:var(--cinza-card); color:#000; font-weight:bold; border:1px solid var(--borda);
+      padding:12px 20px; border-radius:var(--radius); box-shadow:2px 2px 5px rgba(0,0,0,0.2);
+      cursor:pointer; font-size:16px; flex:1; min-width:180px; transition:transform .15s
+    }
+    .command-button:hover{transform:scale(1.03)}
+    .command-button:disabled{
+      background:#ccc; color:#666; cursor:not-allowed; transform:none
+    }
+
+    /* Mensagens de status */
+    .status-message{
+      padding:12px; border-radius:6px; margin:10px 0; text-align:center;
+      font-weight:bold; display:none;
+    }
+    .status-success{background:var(--success); color:white; display:block;}
+    .status-error{background:var(--error); color:white; display:block;}
+    .status-warning{background:var(--warning); color:black; display:block;}
+
+    /* Loading spinner */
+    .spinner {
+      border: 4px solid rgba(0,0,0,0.1);
+      border-radius: 50%;
+      border-top: 4px solid var(--azul-escuro);
+      width: 30px;
+      height: 30px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto;
+      display: none;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Responsividade */
+    @media (max-width: 980px){
+      .grid12{grid-template-columns:repeat(6, minmax(0,1fr))}
+      .c8{grid-column:span 6} .c9{grid-column:span 6} .c6{grid-column:span 6}
+      .c4{grid-column:span 3} .c3{grid-column:span 3} .c2{grid-column:span 3}
+    }
+    @media (max-width: 620px){
+      .grid12{grid-template-columns:1fr}
+      .c1,.c2,.c3,.c4,.c5,.c6,.c7,.c8,.c9,.c10,.c11,.c12{grid-column:1/-1}
+      .titulo{font-size:2em} .subtitulo{font-size:1.2em}
+      .form-buttons{flex-direction:column}
+      .command-button{min-width:100%}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cabeçalho -->
+  <header>
+    <p class="titulo">Sistema de Gestão de Ordens de Serviço</p>
+    <p class="subtitulo">Unidade de Vigilância em Saúde - M' Boi Mirim</p>
+  </header>
+
+  <!-- Navegação -->
+  <nav>
+    <button class="nav-button" onclick="loadPage('gestao')">Gestão</button>
+    <button class="nav-button" onclick="loadPage('fichaOS')">Ficha de campo-OS</button>
+    <button class="nav-button" onclick="loadPage('login')">Login</button>
+  </nav>
+
+  <!-- Formulário -->
+  <main class="formulario">
+    <div class="form-title">Registro de Ordem de Serviço</div>
+
+    <div class="form-body">
+      <!-- Mensagens de status -->
+      <div id="statusMessage" class="status-message"></div>
+      <div id="loadingSpinner" class="spinner"></div>
+      
+      <form id="form-os">
+        <section class="grid12">
+          <!-- 1) Nº OS, Origem, Protocolo -->
+          <div class="c4">
+            <label for="numeroOS">Nº da OS <span class="muted">(automático)</span></label>
+            <input id="numeroOS" name="numeroOS" type="text" class="auto-generated" readonly>
+          </div>
+          <div class="c4">
+            <label for="origem">Origem da Solicitação</label>
+            <select id="origem" name="origem">
+              <option value="" selected>Selecione</option>
+              <option>SIGRC</option><option>Telefone</option><option>e-SIC</option><option>Outros</option>
+            </select>
+          </div>
+          <div class="c4">
+            <label for="protocolo">Protocolo</label>
+            <input id="protocolo" name="protocolo" type="text" placeholder="Ex.: SIGRC-0000/2025">
+          </div>
+
+          <!-- 2) Datas e Tipo de ocorrência -->
+          <div class="c4">
+            <label for="dataNotificacao">Data da Notificação</label>
+            <input id="dataNotificacao" name="dataNotificacao" type="date">
+          </div>
+          <div class="c4">
+            <label for="dataRecebimento">Data de Recebimento</label>
+            <input id="dataRecebimento" name="dataRecebimento" type="date">
+          </div>
+          <div class="c4">
+            <label for="tipoOcorrencia">Tipo de Ocorrência</label>
+            <select id="tipoOcorrencia" name="tipoOcorrencia">
+              <option value="" selected>Selecione</option>
+              <option>Aedes aegypti</option>
+              <option>Animais</option>
+              <option>Barbeiro</option>
+              <option>Culex sp.</option>
+              <option>Escorpião</option>
+              <option>Escorpionismo</option>
+              <option>Esporotricose</option>
+              <option>Febre maculosa</option>
+              <option>Hymenoptera</option>
+              <option>Leptospirose</option>
+              <option>Pombos</option>
+              <option>Transtorno de acumulação</option>
+            </select>
+          </div>
+
+          <!-- Descrição -->
+          <div class="c12">
+            <label for="descricao">Descrição da Solicitação</label>
+            <textarea id="descricao" name="descricao" placeholder="Descreva a solicitação..."></textarea>
+          </div>
+
+          <!-- 3) Paciente + Telefones -->
+          <div class="c4">
+            <label for="paciente">Paciente / Solicitante</label>
+            <input id="paciente" name="paciente" type="text" placeholder="Nome completo">
+          </div>
+          <div class="c4">
+            <label for="tel1">Telefone 1</label>
+            <input id="tel1" name="tel1" type="tel" placeholder="(XX) XXXXX-XXXX">
+          </div>
+          <div class="c4">
+            <label for="tel2">Telefone 2</label>
+            <input id="tel2" name="tel2" type="tel" placeholder="(XX) XXXXX-XXXX">
+          </div>
+
+          <!-- 4) Endereço -->
+          <div class="c2">
+            <label for="tipoLogradouro">Tipo</label>
+            <select id="tipoLogradouro" name="tipoLogradouro">
+              <option value="" selected>Selecione</option>
+              <option>Rua</option><option>Avenida</option><option>Travessa</option>
+              <option>Praça</option><option>Estrada</option>
+            </select>
+          </div>
+          <div class="c6">
+            <label for="logradouro">Logradouro</label>
+            <input id="logradouro" name="logradouro" type="text" placeholder="Ex.: Bento de Souza">
+          </div>
+          <div class="c2">
+            <label for="numero">Nº</label>
+            <input id="numero" name="numero" type="text" inputmode="numeric" placeholder="000">
+          </div>
+          <div class="c2">
+            <label for="bairro">Bairro</label>
+            <input id="bairro" name="bairro" type="text" placeholder="Bairro">
+          </div>
+
+          <!-- 5) DA + Unidade de Origem (UBS) -->
+          <div class="c6">
+            <label>Diretoria Administrativa (DA)</label>
+            <div class="radio-group">
+              <label class="muted"><input type="radio" name="da" value="42"> 42</label>
+              <label class="muted"><input type="radio" name="da" value="45"> 45</label>
+            </div>
+          </div>
+
+          <div class="c6">
+            <label for="ubs">Unidade de Origem (UBS)</label>
+            <select id="ubs" name="ubs" disabled>
+              <option value="">Selecione a DA primeiro</option>
+            </select>
+          </div>
+
+          <!-- 6) Técnico + Responsável -->
+          <div class="c6">
+            <label for="tecnico">Técnico Responsável</label>
+            <select id="tecnico" name="tecnico">
+              <option value="" selected>Selecione</option>
+              <option>Ana Vieira da Costa</option>
+              <option>Isabela Pereira Ricci Rocha</option>
+              <option>Juliana Blanco Bovino</option>
+              <option>Leandro Cesar Pompeu</option>
+              <option>Rosely Therezinha de Conti Cannavó</option>
+              <option>Samuel Paulo Gioia Guizze</option>
+            </select>
+          </div>
+          <div class="c6">
+            <label for="preenchedor">Responsável pelo Preenchimento</label>
+            <input id="preenchedor" name="preenchedor" type="text" class="auto-generated" readonly>
+          </div>
+
+          <!-- 8) Pré-agendar 1ª visita (opcional) -->
+          <div class="c12">
+            <details id="sec-preagenda">
+              <summary>▶ Pré-agendar 1ª visita (opcional)</summary>
+              <div class="grid12" style="margin-top:12px">
+                <div class="c12">
+                  <label style="font-weight:600">
+                    <input type="checkbox" id="chkPreAgendar"> Ativar pré-agendamento
+                  </label>
+                </div>
+
+                <div class="c4">
+                  <label for="v1data_plan">Data planejada</label>
+                  <input id="v1data_plan" type="date" disabled>
+                </div>
+
+                <div class="c8">
+                  <label for="v1obs_plan">Observações (opcional)</label>
+                  <input id="v1obs_plan" type="text"
+                         placeholder="Ex.: contato prévio, janela de horário"
+                         disabled>
+                </div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- Botões -->
+        <div class="form-buttons">
+          <button type="button" class="command-button" id="btnSalvar" onclick="salvarOS()">Salvar OS</button>
+          <button type="button" class="command-button" onclick="limparFormulario()">Limpar campos</button>
+          <button type="button" class="command-button" onclick="gerarMapa()">Gerar mapa</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    // OBS: ESTA PAGINA ESTA VINCULADA AO CODIGO GS = Registro2.gs NO GOOGLE APPS SCRIPT - GESTAO (EM AJUSTE)
+
+    // Contador para gerar números de OS automáticos
+    // let contadorOS = localStorage.getItem('contadorOS') ? parseInt(localStorage.getItem('contadorOS')) : 1000;
+
+    /* mede header e nav para o cálculo da altura do card */
+    (function(){
+      function setHeights(){
+        const h = document.querySelector('header');
+        const n = document.querySelector('nav');
+        const hH = h ? h.offsetHeight : 0;
+        const nH = n ? n.offsetHeight : 0;
+        document.documentElement.style.setProperty('--header-height', hH + 'px');
+        document.documentElement.style.setProperty('--nav-height', nH + 'px');
+      }
+      setHeights();
+      window.addEventListener('resize', setHeights);
+    })();
+
+    /* Roteador simples para os botões da barra */
+    function loadPage(key){
+      const routes = { gestao:'Gestao.html', fichaOS:'FichaOS.html', login:'index.html' };
+      window.location.href = routes[key] || (key + '.html');
+    }
+
+    /* Liga/desliga campos do pré-agendamento */
+    (function(){
+      const chk = document.getElementById('chkPreAgendar');
+      if (!chk) return;
+      const deps = ['v1data_plan','v1obs_plan'].map(id => document.getElementById(id));
+      const toggle = () => deps.forEach(el => { if (el) el.disabled = !chk.checked; });
+      toggle();
+      chk.addEventListener('change', toggle);
+    })();
+
+    /* Função para gerar número de OS automático */
+    // Removido: definição duplicada da função gerarNumeroOS
+
+    /* Função para mostrar mensagens de status */
+    function mostrarStatus(mensagem, tipo) {
+      const statusEl = document.getElementById('statusMessage');
+      statusEl.textContent = mensagem;
+      statusEl.className = 'status-message';
+      
+      if (mostrar) {
+        spinner.style.display = 'block';
+        btnSalvar.disabled = true;
+        btnSalvar.textContent = 'Salvando...';
+      } else {
+        spinner.style.display = 'none';
+        btnSalvar.disabled = false;
+        btnSalvar.textContent = 'Salvar OS';
+      }
+    }
+
+    /* Validação do formulário */
+    function validarFormulario(dados) {
+      const erros = [];
+
+      // Validar formato do telefone se preenchido
+      const telRegex = /^\([0-9]{2}\) [0-9]{4,5}-[0-9]{4}$/;
+      if (dados.tel1 && !telRegex.test(dados.tel1)) {
+        erros.push('Telefone 1 no formato incorreto (use: (XX) XXXXX-XXXX)');
+      }
+      if (dados.tel2 && !telRegex.test(dados.tel2)) {
+        erros.push('Telefone 2 no formato incorreto (use: (XX) XXXXX-XXXX)');
+      }
+
+      // Validar data de pré-agendamento se marcado
+      if (dados.preAgendamento && dados.preAgendamento.data) {
+        const dataAgendamento = new Date(dados.preAgendamento.data);
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        
+        if (dataAgendamento < hoje) {
+          erros.push('Data do pré-agendamento não pode ser anterior à data atual');
+        }
+      }
+
+      return erros;
+    }
+
+
+     /* === UBS por DA === */
+    const UBS_BY_DA = {
+        "42": [
+            "Alto do Riviera","Aracati","Caiçara","Capela","Chácara Santa Maria",
+            "Coimbra","Guarujá","Herculano","Horizonte Azul","Kagohara","Nakamura",
+            "Paranapanema","Parque do Lago","Parque Novo Santo Amaro",
+            "Santa Lúcia","Santa Margarida","Vera Cruz"
+        ],
+        "45": [
+            "Jardim Alfredo","Jardim Souza","Jardim Thomas","Novo Jardim",
+            "Parque Figueira Grande","Parque Santo Antônio","Parque Santo Antônio II",
+            "Vila das Belezas","Zumbi dos Palmares"
+        ]
+    };
+    
+    // URL DO SEU GOOGLE APPS SCRIPT - SUBSTITUA PELA SUA URL
+    // const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtXAAi0nV1YFAI_TzhxFSGw3MOK_9GA-ZZoPQNw9H0g0rwp7ZrJ3Mzq-7HPFypNbbZ/exec"
+
+    // Contador para gerar números de OS automáticos
+    let contadorOS = localStorage.getItem('contadorOS') ? parseInt(localStorage.getItem('contadorOS')) : 1000;
+
+    /* Função para gerar número de OS automático */
+    function gerarNumeroOS() {
+  contadorOS++;
+  localStorage.setItem('contadorOS', contadorOS.toString());
+  const anoAtual = new Date().getFullYear();
+  return `OS-${contadorOS.toString().padStart(4, '0')}/${anoAtual}`;
+}
+
+
+    /* Função para mostrar mensagens de status */
+    function mostrarStatus(mensagem, tipo) {
+        const statusEl = document.getElementById('statusMessage');
+        statusEl.textContent = mensagem;
+        statusEl.className = 'status-message';
+        
+        if (tipo === 'success') {
+            statusEl.classList.add('status-success');
+        } else if (tipo === 'error') {
+            statusEl.classList.add('status-error');
+        } else if (tipo === 'warning') {
+            statusEl.classList.add('status-warning');
+        }
+        
+        if (tipo !== 'error') {
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 5000);
+        }
+    }
+
+    /* Função para mostrar/ocultar loading */
+    function toggleLoading(mostrar) {
+        const spinner = document.getElementById('loadingSpinner');
+        const btnSalvar = document.getElementById('btnSalvar');
+        
+        if (mostrar) {
+            spinner.style.display = 'block';
+            btnSalvar.disabled = true;
+            btnSalvar.textContent = 'Salvando...';
+        } else {
+            spinner.style.display = 'none';
+            btnSalvar.disabled = false;
+            btnSalvar.textContent = 'Salvar OS';
+        }
+    }
+
+    /* Função principal para salvar OS no Google Sheets */
+    async function salvarOS() {
+  let dados;
+
+  try {
+    // Gerar número de OS
+    const numeroOS = gerarNumeroOS();
+    document.getElementById('numeroOS').value = numeroOS;
+
+    // Coletar dados do formulário
+    dados = {
+      numeroOS,
+      origem: document.getElementById('origem').value || '',
+      protocolo: document.getElementById('protocolo').value.trim() || '',
+      dataNotificacao: document.getElementById('dataNotificacao').value || '',
+      dataRecebimento: document.getElementById('dataRecebimento').value || '',
+      tipoOcorrencia: document.getElementById('tipoOcorrencia').value || '',
+      descricao: document.getElementById('descricao').value.trim() || '',
+      paciente: document.getElementById('paciente').value.trim() || '',
+      tel1: document.getElementById('tel1').value.trim() || '',
+      tel2: document.getElementById('tel2').value.trim() || '',
+      tipoLogradouro: document.getElementById('tipoLogradouro').value || '',
+      logradouro: document.getElementById('logradouro').value.trim() || '',
+      numero: document.getElementById('numero').value.trim() || '',
+      bairro: document.getElementById('bairro').value.trim() || '',
+      da: (document.querySelector('input[name="da"]:checked') || {}).value || '',
+      ubs: document.getElementById('ubs').value || '',
+      tecnico: document.getElementById('tecnico').value || '',
+      preenchedor: document.getElementById('preenchedor').value.trim() || 'Usuário atual',
+      v1obs_plan: document.getElementById('v1obs_plan')?.value.trim() || '',
+      v1data_plan: document.getElementById('v1data_plan')?.value || '',
+       // ANULADA O PARAM DE DATA PARA EVITAR ERRO
+      
+       // dataCriacao: new Date().toISOString(),
+     // timestamp: new Date().toLocaleString('pt-BR')
+    };
+    // Validar dados
+
+    // Coletando todos os dados do formulário e validando
+      toggleLoading(true);
+      mostrarStatus('Conectando com Google Sheets...', 'warning');
+
+      // Capturar e formatar datas do formulário
+      const dataNotificacao = document.getElementById('dataNotificacao').value;
+      const dataRecebimento = document.getElementById('dataRecebimento').value;
+     // 
+
+     // Função que converte data do formato americano para brasileiro (DD/MM/AAAA)
+ 
+
+    // Função que gera data e hora no padrão brasileiro (DD/MM/AAAA HH:mm)
+ 
+      dados.dataNotificacao = FormatarDataBrasileira(dataNotificacao);
+      dados.dataRecebimento = FormatarDataBrasileira(dataRecebimento);
+     
+      // anulado o timestamp original para evitar erro
+      //dados.timestamp = FormatarDataHoraBrasileira(new Date().toISOString());
+     
+      // dados.id = Date.now();
+
+      // dados.id = `OS-${numeroOS}-${new Date().getFullYear()}`;
+
+
+      console.log('Enviando dados para Google Sheets:', dados);
+
+      // Validar dados com fetch
+      const erros = validarFormulario(dados);
+      const response = await fetch('http://localhost:3000/salvar-os', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dados)
+      });
+    
+   // Verificar resposta HTTP
+    if (!response.ok) {
+      throw new Error(`Erro HTTP: ${response.status}`);
+    }
+
+    const resultado = await response.json();
+
+    if (resultado.status === 'success') {
+      mostrarStatus(`OS ${numeroOS} salva com sucesso no Google Sheets!`, 'success');
+      console.log('Salvo no Google Sheets:', resultado);
+      setTimeout(limparFormulario, 3000);
+    } else {
+      throw new Error(resultado.message || 'Erro ao salvar no Google Sheets');
+    }
+
+  } catch (error) {
+    console.error('Erro ao salvar OS:', error);
+    mostrarStatus('Erro ao conectar com Google Sheets. Salvando localmente...', 'warning');
+
+     const dataNotificacao = document.getElementById('dataNotificacao').value;
+     const dataRecebimento = document.getElementById('dataRecebimento').value;
+
+     dados.dataNotificacaoFormatada = FormatarDataBrasileira(dataNotificacao);
+     dados.dataRecebimentoFormatada = FormatarDataBrasileira(dataRecebimento);
+
+
+    setTimeout(() => {
+      if (dados) {
+        salvarLocalmente(dados);
+      } else {
+        mostrarStatus('Erro: Dados não puderam ser salvos', 'error');
+      }
+    }, 1000);
+
+  } finally {
+    toggleLoading(false);
+  }
+}
+
+
+    /* Função para salvar localmente */
+    /**
+     * Salva os dados da Ordem de Serviço localmente no navegador usando localStorage.
+     * Usado como fallback quando não é possível salvar no Google Sheets.
+     * Garante que os dados não sejam perdidos em caso de falha de conexão.
+     */
+
+     function salvarLocalmente(dados) {
+  try {
+    const ordensSalvas = JSON.parse(localStorage.getItem('ordensServico')) || [];
+
+    // Capturar e formatar datas do formulário
+    const dataNotificacao = document.getElementById('dataNotificacao').value;
+    const dataRecebimento = document.getElementById('dataRecebimento').value;
+
+    dados.dataNotificacao = FormatarDataBrasileira(dataNotificacao);
+    dados.dataRecebimento = FormatarDataBrasileira(dataRecebimento);
+    
+    // anulado o timestamp original para evitar erro
+    //dados.timestamp = FormatarDataHoraBrasileira(new Date().toISOString());
+    //dados.id = Date.now();
+    
+    dados.salvoLocalmente = true;
+
+    ordensSalvas.push(dados);
+    localStorage.setItem('ordensServico', JSON.stringify(ordensSalvas));
+
+    console.log('OS salva localmente:', dados);
+    mostrarStatus(`OS ${dados.numeroOS} salva localmente! Dados preservados.`, 'success');
+
+    setTimeout(() => {
+      limparFormulario();
+    }, 3000);
+
+  } catch (error) {
+    console.error('Erro ao salvar localmente:', error);
+    mostrarStatus('Erro ao salvar localmente. Os dados podem ter sido perdidos.', 'error');
+  }
+}
+
+    /* Função para limpar formulário */
+    function limparFormulario() {
+        document.getElementById('form-os').reset();
+        document.getElementById('ubs').innerHTML = '<option value="">Selecione a DA primeiro</option>';
+        document.getElementById('ubs').disabled = true;
+        
+        // Gerar novo número de OS automaticamente
+        const novaOS = gerarNumeroOS();
+        document.getElementById('numeroOS').value = novaOS;
+        
+        // Manter o preenchedor preenchido
+        document.getElementById('preenchedor').value = 'Usuário Demo';
+        
+        // Preencher datas com data atual
+        const hoje = new Date().toISOString().split('T')[0];
+        document.getElementById('dataNotificacao').value = hoje;
+        document.getElementById('dataRecebimento').value = hoje;
+
+        mostrarStatus('Formulário limpo. Nova OS gerada: ' + novaOS, 'success');
+    }
+   
+
+function FormatarDataBrasileira(data) {
+  if (!data) return '';
+  const partes = data.split("-");
+  return `${partes[2]}/${partes[1]}/${partes[0]}`;
+}
+
+function FormatarDataHoraBrasileira(dataISO) {
+  const data = new Date(dataISO);
+  const dia = String(data.getDate()).padStart(2, '0');
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  const ano = data.getFullYear();
+  const hora = String(data.getHours()).padStart(2, '0');
+  const minuto = String(data.getMinutes()).padStart(2, '0');
+  return `${dia}/${mes}/${ano} ${hora}:${minuto}`;
+}
+
+
+    function updateUBS(){
+        const da = (document.querySelector('input[name="da"]:checked')||{}).value;
+        const sel = document.getElementById('ubs');
+        sel.innerHTML = "";
+
+        if(!da || !UBS_BY_DA[da]){
+            sel.disabled = true;
+            sel.appendChild(new Option("Selecione a DA primeiro",""));
+            return;
+        }
+
+        sel.disabled = false;
+        sel.appendChild(new Option("Selecione a UBS",""));
+        UBS_BY_DA[da].forEach(nome => sel.appendChild(new Option(nome, nome)));
+    }
+
+    // Inicialização quando a página carrega
+    document.addEventListener('DOMContentLoaded', function() {
+        // Configurar eventos
+        document.querySelectorAll('input[name="da"]').forEach(r => r.addEventListener('change', updateUBS));
+        updateUBS();
+
+        // Inicializar formulário
+        const numeroOS = gerarNumeroOS();
+        document.getElementById('numeroOS').value = numeroOS;
+        document.getElementById('preenchedor').value = 'Status aberto '; // Ajuste conforme o sistema de login
+        
+        const hoje = new Date().toISOString().split('T')[0];
+        document.getElementById('dataNotificacao').value = hoje;
+        document.getElementById('dataRecebimento').value = hoje;
+
+        
+        // Formatar datas
+            const dataNotificacao = form.querySelector('#dataNotificacao').value;
+            const dataRecebimento = form.querySelector('#dataRecebimento').value;
+            data.set('dataNotificacao', FormatarDataBrasileira(dataNotificacao));
+            data.set('dataRecebimento', FormatarDataBrasileira(dataRecebimento));
+
+
+
+
+        
+        console.log('Sistema inicializado. Número da OS:', numeroOS);
+        
+        // Configurar evento do botão salvar
+        document.getElementById('btnSalvar').addEventListener('click', salvarOS);
+    });
+
+
+    function FormatarDataBrasileira(data) {
+  if (!data) return '';
+  const partes = data.split("-");
+  return `${partes[2]}/${partes[1]}/${partes[0]}`;
+}
+
+function FormatarDataHoraBrasileira(dataISO) {
+  const data = new Date(dataISO);
+  const dia = String(data.getDate()).padStart(2, '0');
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  const ano = data.getFullYear();
+  const hora = String(data.getHours()).padStart(2, '0');
+  const minuto = String(data.getMinutes()).padStart(2, '0');
+  return `${dia}/${mes}/${ano} ${hora}:${minuto}`;
+}
+
+
+
+    // Formata data para DD/MM/AAAA
+  function FormatarDataBrasileira(data) {
+    if (!data) return '';
+    const partes = data.split("-");
+    return `${partes[2]}/${partes[1]}/${partes[0]}`;
+  }
+
+
+    /* Função para gerar mapa */
+    function gerarMapa() {
+        const logradouro = document.getElementById('logradouro').value;
+        const bairro = document.getElementById('bairro').value;
+        
+        if (!logradouro || !bairro) {
+            mostrarStatus('Preencha logradouro e bairro para gerar o mapa', 'warning');
+            return;
+        }
+        
+        const endereco = `${logradouro}, ${bairro}`;
+        mostrarStatus(`Mapa gerado para: ${endereco} (funcionalidade de demonstração)`, 'success');
+    }
+</script>
